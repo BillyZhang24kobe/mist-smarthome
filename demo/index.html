@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MIST: Multimodal Interactive Speech-based Tool-calling Conversational Assistants for Smart Homes</title>
+<style>
+  :root {
+    --bg: #f8f9fb;
+    --card: #ffffff;
+    --text: #1a1a2e;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --accent: #4f46e5;
+    --user-bg: #eef2ff;
+    --user-border: #c7d2fe;
+    --asst-bg: #f0fdf4;
+    --asst-border: #bbf7d0;
+    --tool-bg: #fefce8;
+    --tool-border: #fde68a;
+    --badge-clarify: #3b82f6;
+    --badge-confirm: #22c55e;
+    --badge-correct: #f59e0b;
+    --badge-redundant: #6b7280;
+    --badge-notfound: #ef4444;
+    --badge-status: #8b5cf6;
+    --badge-affirm: #10b981;
+    --badge-routine: #ec4899;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  header {
+    background: linear-gradient(135deg, #4f46e5, #7c3aed);
+    color: white;
+    padding: 2rem 1.5rem;
+    text-align: center;
+  }
+
+  header h1 {
+    font-size: 2rem;
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+  }
+
+  header p {
+    font-size: 1rem;
+    opacity: 0.9;
+    max-width: 700px;
+    margin: 0 auto;
+  }
+
+  .main-container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 1.5rem;
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 1.5rem;
+  }
+
+  @media (max-width: 900px) {
+    .main-container {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .sidebar {
+    position: sticky;
+    top: 1rem;
+    align-self: start;
+  }
+
+  .panel {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  }
+
+  .panel h3 {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    margin-bottom: 0.75rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .conv-selector {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .conv-btn {
+    padding: 0.65rem 1rem;
+    border: 2px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+    cursor: pointer;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: all 0.2s;
+    text-align: left;
+  }
+
+  .conv-btn:hover {
+    border-color: var(--accent);
+    background: var(--user-bg);
+  }
+
+  .conv-btn.active {
+    border-color: var(--accent);
+    background: var(--user-bg);
+    color: var(--accent);
+  }
+
+  .conv-btn .conv-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-top: 0.35rem;
+  }
+
+  .conv-btn .mini-tag {
+    font-size: 0.65rem;
+    padding: 0.1rem 0.35rem;
+    border-radius: 3px;
+    font-weight: 600;
+  }
+
+  .home-config {
+    font-size: 0.8rem;
+  }
+
+  .floor-label {
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 0.35rem;
+    font-size: 0.8rem;
+  }
+
+  .room-item {
+    margin-left: 0.5rem;
+    padding: 0.2rem 0;
+  }
+
+  .room-name {
+    font-weight: 600;
+    font-size: 0.8rem;
+  }
+
+  .device-list {
+    margin-left: 1rem;
+    color: var(--muted);
+    font-size: 0.75rem;
+  }
+
+  .device-item {
+    padding: 0.1rem 0;
+  }
+
+  .user-profile {
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+
+  .profile-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.2rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .profile-row:last-child {
+    border-bottom: none;
+  }
+
+  .profile-key {
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  .dialogue-container {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .turn-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .turn-number {
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-weight: 600;
+    padding: 0.75rem 0 0.15rem;
+  }
+
+  .bubble {
+    padding: 1rem 1.25rem;
+    border-radius: 12px;
+    max-width: 85%;
+    position: relative;
+    border: 1px solid;
+  }
+
+  .bubble.user {
+    background: var(--user-bg);
+    border-color: var(--user-border);
+    align-self: flex-start;
+  }
+
+  .bubble.assistant {
+    background: var(--asst-bg);
+    border-color: var(--asst-border);
+    align-self: flex-end;
+  }
+
+  .bubble.tool {
+    background: var(--tool-bg);
+    border-color: var(--tool-border);
+    align-self: flex-end;
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 0.82rem;
+  }
+
+  .bubble-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+    flex-wrap: wrap;
+  }
+
+  .role-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .role-label.user-label { color: var(--accent); }
+  .role-label.asst-label { color: #16a34a; }
+  .role-label.tool-label { color: #ca8a04; }
+
+  .intent-badge {
+    font-size: 0.65rem;
+    font-weight: 700;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    color: white;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+
+  .intent-badge.clarify { background: var(--badge-clarify); }
+  .intent-badge.confirm_action { background: var(--badge-confirm); }
+  .intent-badge.apologize_correct { background: var(--badge-correct); }
+  .intent-badge.inform_redundant { background: var(--badge-redundant); }
+  .intent-badge.inform_not_found { background: var(--badge-notfound); }
+  .intent-badge.inform_status { background: var(--badge-status); }
+  .intent-badge.affirm { background: var(--badge-affirm); }
+  .intent-badge.create_routine { background: var(--badge-routine); }
+
+  .bubble-text {
+    font-size: 0.92rem;
+    line-height: 1.55;
+  }
+
+  .bubble-text .disfluency {
+    background: #fef3c7;
+    border-radius: 3px;
+    padding: 0 2px;
+    font-style: italic;
+    border-bottom: 2px wavy #f59e0b;
+  }
+
+  .audio-player {
+    margin-top: 0.6rem;
+  }
+
+  .audio-player audio {
+    width: 100%;
+    height: 36px;
+    border-radius: 8px;
+  }
+
+  .code-block {
+    background: #1e1b4b;
+    color: #e0e7ff;
+    padding: 0.6rem 0.85rem;
+    border-radius: 8px;
+    font-family: 'Fira Code', 'Consolas', monospace;
+    font-size: 0.78rem;
+    overflow-x: auto;
+    margin-top: 0.4rem;
+    line-height: 1.5;
+    word-break: break-all;
+    white-space: pre-wrap;
+  }
+
+  .code-block .kw { color: #a78bfa; }
+  .code-block .str { color: #86efac; }
+  .code-block .num { color: #fbbf24; }
+  .code-block .fn { color: #67e8f9; }
+
+  .state-change {
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    background: #faf5ff;
+    border: 1px solid #e9d5ff;
+    border-radius: 8px;
+    font-size: 0.75rem;
+  }
+
+  .state-change-title {
+    font-weight: 600;
+    color: #7c3aed;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    margin-bottom: 0.25rem;
+  }
+
+  .state-diff {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: 'Fira Code', monospace;
+    font-size: 0.72rem;
+  }
+
+  .state-old {
+    color: #ef4444;
+    text-decoration: line-through;
+  }
+
+  .state-arrow {
+    color: var(--muted);
+  }
+
+  .state-new {
+    color: #22c55e;
+    font-weight: 600;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+
+  .legend-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+
+  .speech-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    font-size: 0.65rem;
+    color: var(--muted);
+    background: white;
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+  }
+
+  .separator {
+    border: none;
+    border-top: 2px dashed var(--border);
+    margin: 0.5rem 0;
+  }
+
+  footer {
+    text-align: center;
+    padding: 2rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+    border-top: 1px solid var(--border);
+    margin-top: 2rem;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>MIST: Multimodal Interactive Speech-based Tool-calling Conversational Assistants for Smart Homes</h1>
+</header>
+
+<div class="main-container">
+  <aside class="sidebar">
+    <div class="panel">
+      <h3>&#128172; Select Conversation</h3>
+      <div class="conv-selector">
+        <button class="conv-btn active" onclick="switchConv('conv34')">
+          <strong>Example A</strong> &mdash; Cameras & Status
+          <div class="conv-tags">
+            <span class="mini-tag intent-badge inform_not_found">not found</span>
+            <span class="mini-tag intent-badge inform_redundant">redundant</span>
+            <span class="mini-tag intent-badge clarify">clarify</span>
+            <span class="mini-tag intent-badge confirm_action">confirm</span>
+            <span class="mini-tag intent-badge apologize_correct">correct</span>
+            <span class="mini-tag intent-badge inform_status">status</span>
+          </div>
+        </button>
+        <button class="conv-btn" onclick="switchConv('conv1')">
+          <strong>Example B</strong> &mdash; Floodlights & Sensors
+          <div class="conv-tags">
+            <span class="mini-tag intent-badge inform_not_found">not found</span>
+            <span class="mini-tag intent-badge inform_status">status</span>
+            <span class="mini-tag intent-badge confirm_action">confirm</span>
+            <span class="mini-tag intent-badge clarify">clarify</span>
+            <span class="mini-tag intent-badge inform_redundant">redundant</span>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <div class="panel" id="home-config-panel">
+    </div>
+
+    <div class="panel" id="user-profile-panel">
+    </div>
+
+    <div class="panel">
+      <h3>&#127991; Intent Legend</h3>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--badge-clarify)"></div> clarify</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--badge-confirm)"></div> confirm_action</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--badge-correct)"></div> apologize_correct</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--badge-redundant)"></div> inform_redundant</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--badge-notfound)"></div> inform_not_found</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--badge-status)"></div> inform_status</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--badge-affirm)"></div> affirm</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--badge-routine)"></div> routine</div>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="panel">
+      <h3 id="dialogue-title">&#127908; Dialogue</h3>
+      <div class="dialogue-container" id="dialogue"></div>
+    </div>
+  </main>
+</div>
+
+<footer>
+  Submitted to ACL 2025. Anonymous for double-blind review.
+</footer>
+
+<script>
+const CONVERSATIONS = {
+  conv34: {
+    title: "Example A: Living Room Cameras & Status Queries",
+    profile: { accent: "en-US-Standard-C", rate: "1.05x", noise: "Low (0.035)", expertise: "Novice", personality: "Optimistic" },
+    home: {
+      floors: [
+        {
+          name: "First Floor",
+          rooms: [
+            { name: "Yellow Living Room", devices: ["Security Camera", "Ceiling Fan"] },
+            { name: "Home Theater", devices: ["Smart Bulb", "Light Strip"] },
+            { name: "Black Living Room", devices: ["Security Camera", "Smart Curtains"] }
+          ]
+        }
+      ]
+    },
+    turns: [
+      {
+        type: "turn-label",
+        label: "Turn 1 — Routine Not Found"
+      },
+      {
+        role: "user",
+        text: "I'm hoping we can get rid of the 'Black Living Room 8 AM Routine' routine, if that's okay!",
+        audio: "audio/conversation_365_turn_1_user.mp3",
+        meta: { accent: "en-US-Standard-C", rate: "1.05x" }
+      },
+      {
+        role: "assistant",
+        intents: ["inform_not_found"],
+        text: "I couldn't find a routine named 'Black Living Room 8 AM Routine'."
+      },
+      {
+        type: "turn-label",
+        label: "Turn 2 — Redundancy Detection"
+      },
+      {
+        role: "user",
+        text: "Oh, I'm so excited to try out the privacy mode on the Black Living Room Security Camera! Could you please go ahead and turn that on for me?",
+        audio: "audio/conversation_365_turn_3_user.mp3"
+      },
+      {
+        role: "assistant",
+        intents: ["inform_redundant"],
+        text: "No action needed. The Black Living Room Security Camera's privacy mode is already set to on."
+      },
+      {
+        type: "turn-label",
+        label: "Turn 3 — Ambiguous Room Reference"
+      },
+      {
+        role: "user",
+        text: "I'm really hoping we can turn off the privacy mode on the Living Room Security Camera, that <span class='disfluency'>would would</span> be great!",
+        rawText: "I'm really hoping we can turn off the privacy mode on the Living Room Security Camera, that would would be great!",
+        audio: "audio/conversation_365_turn_5_user.mp3"
+      },
+      {
+        role: "assistant",
+        intents: ["clarify"],
+        text: "Which Living Room? Yellow Living Room or Black Living Room?"
+      },
+      {
+        type: "turn-label",
+        label: "Turn 4 — Disambiguation & Device Control"
+      },
+      {
+        role: "user",
+        text: "The one in the Yellow Living Room.",
+        audio: "audio/conversation_365_turn_7_user.mp3"
+      },
+      {
+        role: "tool",
+        intents: ["confirm_action"],
+        code: "smarthome.devices.get(id='security_camera_0').privacy_mode.set('off')",
+        stateChange: { device: "security_camera_0", field: "privacy_mode", from: "on", to: "off" }
+      },
+      {
+        role: "assistant",
+        intents: ["affirm"],
+        text: "Got it."
+      },
+      {
+        type: "turn-label",
+        label: "Turn 5 — User Correction with Pronoun Reference"
+      },
+      {
+        role: "user",
+        text: "Oh, my apologies! Could you please turn it on for me? <span class='disfluency'>um</span> I'm sure it will look great!",
+        rawText: "Oh, my apologies! Could you please turn it on for me? um I'm sure it will look great!",
+        audio: "audio/conversation_365_turn_10_user.mp3",
+        annotation: "\"it\" refers to security_camera_0 from previous context"
+      },
+      {
+        role: "tool",
+        intents: ["apologize_correct"],
+        code: "smarthome.devices.get(id='security_camera_0').privacy_mode.set('on')",
+        stateChange: { device: "security_camera_0", field: "privacy_mode", from: "off", to: "on" }
+      },
+      {
+        role: "assistant",
+        intents: ["affirm"],
+        text: "I've corrected that for you."
+      },
+      {
+        type: "turn-label",
+        label: "Turn 6 — Full Status Report"
+      },
+      {
+        role: "user",
+        text: "Fingers crossed, I hope everything's running smoothly around the house! Could you give me a quick update on how things are looking?",
+        audio: "audio/conversation_365_turn_13_user.mp3"
+      },
+      {
+        role: "tool",
+        intents: ["inform_status"],
+        code: "smarthome.devices.get_all_states()"
+      },
+      {
+        role: "assistant",
+        intents: ["inform_status"],
+        text: "Here is the current status: The Yellow Living Room Security Camera: power is off, privacy mode is on. The Yellow Living Room Ceiling Fan: power is off, speed is 0. The Home Theater Smart Bulb: power is off, brightness is 100, color is white. The Home Theater Light Strip: power is off, brightness is 100, scene is normal. The Black Living Room Security Camera: power is off, privacy mode is on. The Black Living Room Smart Curtains: position is closed."
+      }
+    ]
+  },
+
+  conv1: {
+    title: "Example B: Floodlights, Sensors & Diagnostics",
+    profile: { accent: "en-GB-Standard-B", rate: "0.85x", noise: "Moderate (0.068)", expertise: "Expert", personality: "Industrious" },
+    home: {
+      floors: [
+        {
+          name: "First Floor",
+          rooms: [
+            { name: "Garage", devices: ["Outdoor Floodlight 1", "Outdoor Floodlight 2"] }
+          ]
+        },
+        {
+          name: "Second Floor",
+          rooms: [
+            { name: "Dining Room", devices: ["Dimmer Switch 1", "Dimmer Switch 2"] },
+            { name: "Kitchen", devices: ["Window Sensor", "Water Leak Sensor"] }
+          ]
+        }
+      ]
+    },
+    turns: [
+      {
+        type: "turn-label",
+        label: "Turn 1 — Routine Not Found"
+      },
+      {
+        role: "user",
+        text: "Remove the 'Garage <span class='disfluency'>uh</span> sunrise Routine' routine.",
+        rawText: "Remove the 'Garage uh sunrise Routine' routine.",
+        audio: "audio/conversation_3439_turn_1_user.mp3",
+        meta: { accent: "en-GB-Standard-B", rate: "0.85x" }
+      },
+      {
+        role: "assistant",
+        intents: ["inform_not_found"],
+        text: "I couldn't find a routine named 'Garage sunrise Routine'."
+      },
+      {
+        type: "turn-label",
+        label: "Turn 2 — Full Status Report"
+      },
+      {
+        role: "user",
+        text: "Give me the full <span class='disfluency'>house house</span> diagnostic.",
+        rawText: "Give me the full house house diagnostic.",
+        audio: "audio/conversation_3439_turn_3_user.mp3"
+      },
+      {
+        role: "tool",
+        intents: ["inform_status"],
+        code: "smarthome.devices.get_all_states()"
+      },
+      {
+        role: "assistant",
+        intents: ["inform_status"],
+        text: "Here is the current status: The Garage Outdoor Floodlight 1: power is off, brightness is 100, motion detection is disabled. The Garage Outdoor Floodlight 2: power is off, brightness is 100, motion detection is disabled. The Dining Room Dimmer Switch 1: power is off, brightness is 100. The Dining Room Dimmer Switch 2: power is off, brightness is 100. The Kitchen Window Sensor: check status is false. The Kitchen Water Leak Sensor: check status is false."
+      },
+      {
+        type: "turn-label",
+        label: "Turn 3 — Sensor Status Check"
+      },
+      {
+        role: "user",
+        text: "Give me the Kitchen Window Sensor status.",
+        audio: "audio/conversation_3439_turn_7_user.mp3"
+      },
+      {
+        role: "tool",
+        intents: ["confirm_action"],
+        code: "smarthome.devices.get(id='window_sensor_2').check_status.set('true')",
+        stateChange: { device: "window_sensor_2", field: "check_status", from: "false", to: "true" }
+      },
+      {
+        role: "assistant",
+        intents: ["affirm"],
+        text: "OK, I've handled that."
+      },
+      {
+        type: "turn-label",
+        label: "Turn 4 — Ambiguous Device (Multiple Floodlights)"
+      },
+      {
+        role: "user",
+        text: "Maximum brightness on the garage floodlight.",
+        audio: "audio/conversation_3439_turn_10_user.mp3"
+      },
+      {
+        role: "assistant",
+        intents: ["clarify"],
+        text: "There are multiple Outdoor Floodlights in the Garage: Garage Outdoor Floodlight 1, Garage Outdoor Floodlight 2. Which one did you want?"
+      },
+      {
+        type: "turn-label",
+        label: "Turn 5 — Disambiguation Leads to Redundancy"
+      },
+      {
+        role: "user",
+        text: "The Garage Outdoor Floodlight 2.",
+        audio: "audio/conversation_3439_turn_12_user.mp3"
+      },
+      {
+        role: "assistant",
+        intents: ["inform_redundant"],
+        text: "The Garage Outdoor Floodlight 2 is already in that state."
+      }
+    ]
+  }
+};
+
+let currentConv = 'conv34';
+
+function switchConv(convId) {
+  currentConv = convId;
+  document.querySelectorAll('.conv-btn').forEach(btn => btn.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+  renderConversation();
+}
+
+function renderHomeConfig(home) {
+  const panel = document.getElementById('home-config-panel');
+  let html = '<h3>&#127968; Home Configuration</h3><div class="home-config">';
+  for (const floor of home.floors) {
+    html += `<div class="floor-label">${floor.name}</div>`;
+    for (const room of floor.rooms) {
+      html += `<div class="room-item"><span class="room-name">${room.name}</span>`;
+      html += '<div class="device-list">';
+      for (const d of room.devices) {
+        html += `<div class="device-item">&bull; ${d}</div>`;
+      }
+      html += '</div></div>';
+    }
+  }
+  html += '</div>';
+  panel.innerHTML = html;
+}
+
+function renderProfile(profile) {
+  const panel = document.getElementById('user-profile-panel');
+  let html = '<h3>&#128100; User Profile</h3><div class="user-profile">';
+  const labels = { accent: "Voice", rate: "Speed", noise: "Noise", expertise: "Expertise", personality: "Style" };
+  for (const [k, v] of Object.entries(profile)) {
+    html += `<div class="profile-row"><span class="profile-key">${labels[k] || k}</span><span>${v}</span></div>`;
+  }
+  html += '</div>';
+  panel.innerHTML = html;
+}
+
+function highlightCode(code) {
+  return code
+    .replace(/smarthome/g, '<span class="kw">smarthome</span>')
+    .replace(/\.(devices|routines)/g, '.<span class="kw">$1</span>')
+    .replace(/\.(get|set|create|delete|update|get_all_states)/g, '.<span class="fn">$1</span>')
+    .replace(/'([^']*)'/g, "'<span class=\"str\">$1</span>'")
+    .replace(/\"([^\"]*)\"/g, "\"<span class=\"str\">$1</span>\"")
+    .replace(/\b(\d+)\b/g, '<span class="num">$1</span>');
+}
+
+function renderConversation() {
+  const conv = CONVERSATIONS[currentConv];
+  document.getElementById('dialogue-title').innerHTML = `&#127908; ${conv.title}`;
+  renderHomeConfig(conv.home);
+  renderProfile(conv.profile);
+
+  const container = document.getElementById('dialogue');
+  let html = '';
+
+  for (const turn of conv.turns) {
+    if (turn.type === 'turn-label') {
+      html += `<div class="turn-number">${turn.label}</div>`;
+      continue;
+    }
+
+    const isUser = turn.role === 'user';
+    const isTool = turn.role === 'tool';
+    const bubbleClass = isTool ? 'tool' : turn.role;
+
+    html += `<div class="bubble ${bubbleClass}">`;
+    html += '<div class="bubble-header">';
+
+    if (isUser) {
+      html += '<span class="role-label user-label">User</span>';
+    } else if (isTool) {
+      html += '<span class="role-label tool-label">API Call</span>';
+    } else {
+      html += '<span class="role-label asst-label">Assistant</span>';
+    }
+
+    if (turn.intents) {
+      for (const intent of turn.intents) {
+        html += `<span class="intent-badge ${intent}">${intent.replace('_', ' ')}</span>`;
+      }
+    }
+
+    if (turn.meta) {
+      html += `<span class="speech-meta">&#127908; ${turn.meta.accent} &middot; ${turn.meta.rate}</span>`;
+    }
+
+    html += '</div>';
+
+    if (turn.code) {
+      html += `<div class="code-block">${highlightCode(turn.code)}</div>`;
+    }
+
+    if (turn.text) {
+      html += `<div class="bubble-text">${turn.text}</div>`;
+    }
+
+    if (turn.annotation) {
+      html += `<div style="font-size:0.72rem; color:var(--muted); margin-top:0.3rem; font-style:italic;">&#128269; ${turn.annotation}</div>`;
+    }
+
+    if (turn.audio) {
+      html += `<div class="audio-player"><audio controls preload="none"><source src="${turn.audio}" type="audio/mpeg">Your browser does not support audio.</audio></div>`;
+    }
+
+    if (turn.stateChange) {
+      const sc = turn.stateChange;
+      html += `<div class="state-change">`;
+      html += `<div class="state-change-title">State Update: ${sc.device}.${sc.field}</div>`;
+      html += `<div class="state-diff"><span class="state-old">${sc.from}</span><span class="state-arrow">&rarr;</span><span class="state-new">${sc.to}</span></div>`;
+      html += `</div>`;
+    }
+
+    html += '</div>';
+  }
+
+  container.innerHTML = html;
+}
+
+renderConversation();
+</script>
+</body>
+</html>
